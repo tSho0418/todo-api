@@ -1,0 +1,38 @@
+services:
+  # データベースの設定
+  db:
+    image: postgres:15-alpine
+    container_name: postgres-db
+    restart: always
+    environment:
+      POSTGRES_DB: todo
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    ports:
+      - "30418:30418"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Spring Bootアプリの設定
+  app:
+    build:
+      context: .
+      target: dev
+    container_name: spring-app
+    ports:
+      - "8085:8085"
+    volumes:
+      - .:/app          # ソースコード全体を同期
+      - gradle_cache:/home/gradle/.gradle # ビルドキャッシュを永続化（高速化）
+    depends_on:
+      - db
+    environment:
+      # DBへの接続先は、サービス名の "db" を指定する
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/todo
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
+volumes:
+  gradle_cache:
+  postgres_data:
